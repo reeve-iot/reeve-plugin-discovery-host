@@ -1,0 +1,50 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    ":semanticCommits",
+    ":separateMultipleMajorReleases",
+    "github>reeve-iot/reeve:renovate-licenses"
+  ],
+  "dependencyDashboard": false,
+  "enabledManagers": [
+    "nuget",
+    "dockerfile",
+    "github-actions"
+  ],
+  "packageRules": [
+    {
+      "description": "Group the .NET dependencies into one pull request.",
+      "matchManagers": [
+        "nuget"
+      ],
+      "groupName": ".NET dependencies"
+    },
+    {
+      "description": "Group the container images into one pull request.",
+      "matchDatasources": [
+        "docker"
+      ],
+      "groupName": "container images"
+    },
+    {
+      "description": "The Reeve SDK packages set the oldest Reeve host that can load the plugin, so they move by hand together with minBackendVersion in reeve-plugin.json and PLUGINDEV_VERSION in the workflows.",
+      "matchPackageNames": [
+        "/^Reeve\\./"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "No majors of the .NET base images: a new major needs a new target framework, so the pull request that moves TargetFramework in Directory.Build.props bumps them by hand.",
+      "matchPackageNames": [
+        "mcr.microsoft.com/dotnet/**"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "enabled": false
+    }
+  ],
+  "prConcurrentLimit": 3,
+  "prHourlyLimit": 2
+}

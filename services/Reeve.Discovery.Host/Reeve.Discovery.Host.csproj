@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
+    <WarningsAsErrors>$(WarningsAsErrors);$(ReeveAotAnalyzerErrors)</WarningsAsErrors>
+    <EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>
+    <IsTransformWebConfigDisabled>true</IsTransformWebConfigDisabled>
+    <StaticWebAssetsEnabled>false</StaticWebAssetsEnabled>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ReeveThirdPartyNotices>publish</ReeveThirdPartyNotices>
+    <ReeveThirdPartyNoticesArtefact>the discovery-host scanner image</ReeveThirdPartyNoticesArtefact>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Reeve.Discovery.Contracts" Version="$(ReeveSdkVersion)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Reeve.Discovery.Host.Tests" />
+  </ItemGroup>
+
+</Project>

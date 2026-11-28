@@ -1,0 +1,8 @@
+bin/
+obj/
+*.user
+[Tt]est[Rr]esults/
+.vs/
+.idea/
+*.swp
+.DS_Store

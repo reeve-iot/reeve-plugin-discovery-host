@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Reeve.Plugins.DiscoveryHost/Reeve.Plugins.DiscoveryHost.csproj" />
+  </Folder>
+  <Folder Name="/services/">
+    <Project Path="services/Reeve.Discovery.Host/Reeve.Discovery.Host.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Reeve.Plugins.DiscoveryHost.Tests/Reeve.Plugins.DiscoveryHost.Tests.csproj" />
+    <Project Path="tests/Reeve.Discovery.Host.Tests/Reeve.Discovery.Host.Tests.csproj" />
+  </Folder>
+</Solution>

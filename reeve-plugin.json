@@ -1,0 +1,153 @@
+{
+  "pluginTypeId": "discovery-host",
+  "displayName": "Discovery Host",
+  "description": "Scans each node for UPnP and USB devices that Reeve can offer for adoption, and lists the node's USB-serial ports and GPU render nodes so other workloads can be given one.",
+  "version": "1.0.0",
+  "dllAssetName": "Reeve.Plugins.DiscoveryHost.dll",
+  "sha256": "REPLACED_BY_CI",
+  "capabilities": [
+    "input"
+  ],
+  "minBackendVersion": "1.0.0",
+  "permissions": [
+    {
+      "code": "workloads.deploy",
+      "required": true
+    }
+  ],
+  "deployment": {
+    "schemaVersion": 1,
+    "workloads": [
+      {
+        "id": "discovery-host",
+        "displayName": "Discovery Host",
+        "kind": "scan-per-node",
+        "image": {
+          "ref": "ghcr.io/reeve-iot/reeve-plugin-discovery-host/discovery-host",
+          "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+          "platforms": [
+            "linux/amd64",
+            "linux/arm64"
+          ]
+        },
+        "health": {
+          "mode": "container"
+        },
+        "extensions": {
+          "reeve": {
+            "protocol": {
+              "version": "1",
+              "minSupported": "1"
+            }
+          }
+        },
+        "network": {
+          "hostNetwork": true,
+          "mdns": true
+        },
+        "privileges": {
+          "callsBackendRest": true,
+          "hostPaths": [
+            {
+              "parameter": "usbSysPath",
+              "mountPath": "/sys/bus/usb",
+              "description": "Host USB sysfs tree, mounted read-only. The USB scan lists /sys/bus/usb/devices/* to find USB and USB-serial adapters."
+            },
+            {
+              "parameter": "serialDevicePath",
+              "mountPath": "/dev/serial",
+              "description": "Host /dev/serial tree, mounted read-only. The USB scan reads the /dev/serial/by-id/* links of serial adapters. The scan still runs on a node without /dev/serial."
+            },
+            {
+              "parameter": "driDevicePath",
+              "mountPath": "/dev/dri",
+              "description": "Host DRM tree, mounted read-only. The GPU scan stats /dev/dri/renderD* and never opens a render node. The scan still runs on a node without /dev/dri."
+            }
+          ]
+        },
+        "hostRequirements": [
+          {
+            "kind": "multicast",
+            "description": "SSDP discovery sends M-SEARCH to 239.255.255.250:1900, so the node must allow multicast on the host network."
+          },
+          {
+            "kind": "udev-serial",
+            "description": "USB-serial discovery reads the /dev/serial/by-id/* links that udev maintains for serial adapters."
+          }
+        ],
+        "parameters": [
+          {
+            "name": "usbSysPath",
+            "type": "hostPath",
+            "displayName": "USB sysfs path",
+            "description": "Host USB sysfs tree the USB scan reads, mounted read-only.",
+            "required": false,
+            "default": "/sys/bus/usb"
+          },
+          {
+            "name": "serialDevicePath",
+            "type": "hostPath",
+            "displayName": "Serial device path",
+            "description": "Host serial device tree the USB scan reads for /dev/serial/by-id links, mounted read-only.",
+            "required": false,
+            "default": "/dev/serial"
+          },
+          {
+            "name": "driDevicePath",
+            "type": "hostPath",
+            "displayName": "DRM device path",
+            "description": "Host DRM tree the GPU scan reads for render nodes, mounted read-only.",
+            "required": false,
+            "default": "/dev/dri"
+          },
+          {
+            "name": "ssdpEnabled",
+            "type": "boolean",
+            "displayName": "Enable SSDP/UPnP discovery",
+            "description": "Look for UPnP devices with SSDP multicast M-SEARCH.",
+            "required": false,
+            "default": true
+          },
+          {
+            "name": "usbEnabled",
+            "type": "boolean",
+            "displayName": "Enable USB discovery",
+            "description": "Look for USB and USB-serial adapters in the host USB sysfs tree.",
+            "required": false,
+            "default": true
+          },
+          {
+            "name": "gpuEnabled",
+            "type": "boolean",
+            "displayName": "Enable GPU discovery",
+            "description": "Report the node's DRM render nodes and their owning group, so a workload can later be granted one.",
+            "required": false,
+            "default": true
+          }
+        ],
+        "env": [
+          {
+            "name": "REEVE_BACKEND_URL",
+            "from": "bootstrap:backendBaseUrl"
+          },
+          {
+            "name": "REEVE_WORKLOAD_TOKEN",
+            "from": "bootstrap:workloadToken"
+          },
+          {
+            "name": "Discovery__Host__Ssdp__Enabled",
+            "from": "parameter:ssdpEnabled"
+          },
+          {
+            "name": "Discovery__Host__Usb__Enabled",
+            "from": "parameter:usbEnabled"
+          },
+          {
+            "name": "Discovery__Host__Gpu__Enabled",
+            "from": "parameter:gpuEnabled"
+          }
+        ]
+      }
+    ]
+  }
+}
