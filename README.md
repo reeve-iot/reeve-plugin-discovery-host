@@ -5,6 +5,8 @@ adoption: UPnP devices found with SSDP, and USB devices plugged into the node, s
 adapters. It also lists each node's USB-serial ports and GPU render nodes, so other workloads can be given one.
 Reeve's own mDNS discovery does not see any of these.
 
+Documentation and the product overview: [reeve-iot.dev](https://reeve-iot.dev).
+
 It has two parts:
 
 | Part | What it is |
