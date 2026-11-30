@@ -1,4 +1,4 @@
-using FluentAssertions;
+using AwesomeAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using NSubstitute;
@@ -76,7 +76,7 @@ public sealed class ProviderRunTests
             .Where(c => c.GetMethodInfo().Name == nameof(IDiscoveryReporter.PublishInventoryAsync))
             .Select(c => (HardwareInventoryEnvelope)c.GetArguments()[0]!)
             .ToList();
-        inventory.Should().OnlyContain(e => e.NodeName == nodeName);
+        inventory.Should().NotBeEmpty().And.OnlyContain(e => e.NodeName == nodeName);
         inventory.Select(e => e.DevicePath).Should().BeEquivalentTo(fake.UsbSerialSymlink, fake.CdcAcmSymlink);
     }
 
