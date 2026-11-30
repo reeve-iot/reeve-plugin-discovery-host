@@ -1,4 +1,4 @@
-using FluentAssertions;
+using AwesomeAssertions;
 using Reeve.Discovery.Host.Providers;
 
 namespace Reeve.Discovery.Host.Tests;
