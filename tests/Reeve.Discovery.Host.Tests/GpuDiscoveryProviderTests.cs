@@ -123,7 +123,7 @@ public sealed class GpuDiscoveryProviderTests
 
         published.Select(e => e.Label).Should()
             .BeEquivalentTo(["Intel i915 8086:46A6 — Onboard - Video", "Intel i915 8086:56A6 @ 0000:03:00.0"]);
-        published.Should().AllSatisfy(e => e.Attributes.Should().ContainKey("driver").WhoseValue.Should().Be("i915"));
+        published.Should().NotBeEmpty().And.AllSatisfy(e => e.Attributes.Should().ContainKey("driver").WhoseValue.Should().Be("i915"));
     }
 
     [Fact]

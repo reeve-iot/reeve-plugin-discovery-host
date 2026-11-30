@@ -43,7 +43,7 @@ public sealed class ManifestAgreementTests
         var parameterSourced = EnvSources(Workload(manifest))
             .Where(e => e.Key.EndsWith("__Enabled", StringComparison.Ordinal) && e.Key.StartsWith("Discovery__Host__", StringComparison.Ordinal))
             .Select(e => e.Value);
-        parameterSourced.Should().OnlyContain(v => v.StartsWith("parameter:", StringComparison.Ordinal));
+        parameterSourced.Should().NotBeEmpty().And.OnlyContain(v => v.StartsWith("parameter:", StringComparison.Ordinal));
 
         foreach (var name in names)
         {
