@@ -53,12 +53,20 @@ The SSDP scan sends `Rounds` M-SEARCH requests (`MX: 3`) for each search target 
 candidate's identifier is the USN, and its metadata holds the responder's address and source port, the search
 target and the `LOCATION` and `SERVER` headers when present.
 
+Any host on the network can answer, so the scan bounds what an answer can carry. It ignores a datagram over 8 KiB and
+the lines after the blank line that ends the headers. It drops a header value over 512 characters or with control
+characters; when that is the USN, the response is ignored. It keeps `LOCATION` only when it is an `http` or `https`
+URL without user info whose host is the IP address that sent the response, so whatever later fetches the device
+description cannot be pointed at another host. Each scan reports at most 256 candidates and then stops listening.
+
 ### USB
 
 The USB scan reads `/sys/bus/usb/devices` on Linux; on any other OS it reports nothing. Every device with a vendor
 and product id becomes a candidate, root hubs excepted. The identifier is `vendor:product:serial`, or
 `vendor:product:<sysfs directory name>` when the device has no serial number. The metadata holds the vendor and
-product ids, the sysfs directory name, and the manufacturer and product names when the device reports them.
+product ids, the sysfs directory name, and the manufacturer and product names when the device reports them. The
+serial, manufacturer and product strings come from the device itself, so one with control characters or over 256
+characters is treated as absent.
 
 For a USB-serial device the inventory record uses the stable `/dev/serial/by-id` path, never the tty node, which can
 change between boots. A by-id link names its tty, so the scan matches a device to its links through the tty nodes
