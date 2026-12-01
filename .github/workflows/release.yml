@@ -61,6 +61,7 @@ jobs:
     name: Build the signed plugin artifact
     needs: [image]
     runs-on: ubuntu-latest
+    environment: release
     timeout-minutes: 15
     steps:
       - name: Check the signing key
