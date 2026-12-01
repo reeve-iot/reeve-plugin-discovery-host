@@ -178,9 +178,9 @@ public class UsbDiscoveryProvider
             yield return new UsbDeviceInfo(
                 Vendor: vendor,
                 Product: product,
-                Serial: ReadSysfsFile(deviceDir, "serial"),
-                Manufacturer: ReadSysfsFile(deviceDir, "manufacturer"),
-                ProductName: ReadSysfsFile(deviceDir, "product"),
+                Serial: ReadDeviceString(deviceDir, "serial"),
+                Manufacturer: ReadDeviceString(deviceDir, "manufacturer"),
+                ProductName: ReadDeviceString(deviceDir, "product"),
                 DevPath: dirName,
                 TtyNames: ReadTtyNames(deviceDir, dirName));
         }
@@ -234,6 +234,17 @@ public class UsbDiscoveryProvider
         {
             return null;
         }
+    }
+
+    internal const int MaxDeviceStringLength = 256;
+
+    // The serial, manufacturer and product strings come from the device's own descriptors, so whoever plugs a device
+    // in chooses them. A string with control or invisible formatting characters, or of unreasonable length, is
+    // treated as absent rather than passed on to the logs and the backend.
+    private static string? ReadDeviceString(string dir, string filename)
+    {
+        var value = ReadSysfsFile(dir, filename);
+        return value is not null && DeviceText.IsSafe(value, MaxDeviceStringLength) ? value : null;
     }
 
     private Dictionary<string, string> BuildSymlinkMap()

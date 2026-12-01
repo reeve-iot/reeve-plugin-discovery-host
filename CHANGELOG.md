@@ -4,6 +4,31 @@ All notable changes to this project are documented in this file. The format foll
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 The plugin and the scanner image are released together under one version.
 
+## [1.1.0] - Unreleased
+
+### Security
+
+- The SSDP scan bounds what hosts on the local network can make it do. It ignores datagrams over 8 KiB, header values
+  over 512 characters or with control or invisible formatting characters, and lines after the end of the headers. It
+  reports at most 256 candidates per scan, across all rounds, and at most 64 from any one address, so a single address
+  cannot fill the scan.
+- The SSDP scan reports a device's `LOCATION` only when it is an `http` or `https` URL on the address that sent the
+  response, and never one on a loopback, unspecified, multicast or reserved address (which includes
+  255.255.255.255) or in the link-local ranges of the cloud metadata and credential endpoints (169.254.169.0/24,
+  169.254.170.0/24, 168.63.129.16, 100.100.100.200, fd00:ec2::254). It passes the URL on in canonical form, and drops
+  it when that is over 512 characters. This narrows where a host on the network can point a fetch of the device description, but
+  UDP source addresses can be forged, so whatever fetches it still needs its own egress policy. The candidate is still
+  reported without `LOCATION`.
+- The USB scan treats a serial, manufacturer or product string from a device descriptor as absent when it has control
+  or invisible formatting characters or is over 256 characters. A device whose serial is dropped is identified by its
+  sysfs path instead.
+
+### Build
+
+- The scanner image's base images and Dockerfile frontend are pinned by digest. Renovate is configured to keep image
+  digests pinned and to pin the GitHub Actions to commit SHAs; the workflows reference actions by tag until its pin
+  pull request is merged.
+
 ## [1.0.0] - 2026-11-28
 
 First release, built against the Reeve 1.0.0 SDK. It needs Reeve 1.0.0 or later with the Kubernetes workload
@@ -17,4 +42,5 @@ provider.
 - SSDP discovery of UPnP devices, USB discovery of the devices plugged into each node, and an inventory of each
   node's USB-serial ports and GPU render nodes.
 
+[1.1.0]: https://github.com/reeve-iot/reeve-plugin-discovery-host/releases/tag/v1.1.0
 [1.0.0]: https://github.com/reeve-iot/reeve-plugin-discovery-host/releases/tag/v1.0.0

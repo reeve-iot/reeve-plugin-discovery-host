@@ -103,6 +103,47 @@ public sealed class ProviderRunTests
         identifiers.Should().BeEquivalentTo("1cf1:0030:DE2613415", "10c4:ea60:0001", "05e3:0610:1-1");
     }
 
+    [Fact]
+    public async Task Usb_device_strings_with_control_or_formatting_characters_or_of_unreasonable_length_are_treated_as_absent()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        var root = Path.Combine(Path.GetTempPath(), "usb-sysfs-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var devices = Path.Combine(root, "devices");
+            var dir = Path.Combine(devices, "1-4");
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(Path.Combine(dir, "idVendor"), "dead\n");
+            File.WriteAllText(Path.Combine(dir, "idProduct"), "beef\n");
+            File.WriteAllText(Path.Combine(dir, "serial"), "ABC\u001b[2J123\n");
+            File.WriteAllText(Path.Combine(dir, "manufacturer"), "Evil\u202eLabs\n");
+            File.WriteAllText(Path.Combine(dir, "product"), new string('p', UsbDiscoveryProvider.MaxDeviceStringLength + 1) + "\n");
+
+            var reporter = Substitute.For<IDiscoveryReporter>();
+            var provider = UsbDiscoveryProvider.CreateForTests(
+                Options.Create(new DiscoveryHostOptions()), reporter, NullLogger<UsbDiscoveryProvider>.Instance,
+                sysUsbDevicesPath: devices, serialByIdPath: Path.Combine(root, "by-id"));
+
+            await provider.RunAsync(CancellationToken.None);
+
+            var envelope = reporter.ReceivedCalls()
+                .Where(c => c.GetMethodInfo().Name == nameof(IDiscoveryReporter.PublishAsync))
+                .Select(c => (DiscoveryCandidateEnvelope)c.GetArguments()[0]!)
+                .Should().ContainSingle().Subject;
+            envelope.Identifier.Should().Be("dead:beef:1-4");
+            envelope.Metadata.Should().NotContainKey(EnvelopeMetadataKeys.UsbManufacturer);
+            envelope.Metadata.Should().NotContainKey(EnvelopeMetadataKeys.UsbProductName);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
     private sealed class FakeSysfs : IDisposable
     {
         private readonly string _root;
