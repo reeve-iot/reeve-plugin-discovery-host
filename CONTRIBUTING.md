@@ -66,7 +66,8 @@ Renovate keeps NuGet packages, the Dockerfile base images and GitHub Actions up 
 The Release workflow (`.github/workflows/release.yml`) runs CI and, at the same time, builds the scanner image
 natively on an amd64 and an arm64 runner. `tools/image-index.sh` joins the two images into an OCI image index, and the
 workflow packs the plugin with `reeve-plugindev pack`, stamping the index digest into the manifest and signing the
-build with the `REEVE_PLUGIN_SIGNING_KEY` secret under the `reeve` signer label. The signature covers a digest of
+build with the `REEVE_PLUGIN_SIGNING_KEY` secret of the GitHub Environment `release`, which the build job runs in,
+under the `reeve` signer label. The signature covers a digest of
 every file of the build (`reeve-build-v1`), which needs `reeve-plugindev` 1.1.0 or later: 1.0.x signed only the entry
 DLL, and Reeve 1.1.0 treats such a multi-file build as unsigned. The secret must hold the Reeve publisher key; the
 workflow checks its public half. Only when CI and the build have both passed does it push each
@@ -75,3 +76,7 @@ so the registry holds no per-architecture tags, then the plugin to
 `ghcr.io/reeve-iot/reeve-plugin-discovery-host:X.Y.Z`, and then create the GitHub Release with that version's
 `CHANGELOG.md` section as its notes. The plugin and the image always share a version. A version that is already on
 ghcr is not pushed again, so do not move a published tag; to correct a bad release, publish the next version.
+
+The signing key is an environment secret only, with no repository-level copy. A maintainer creates the `release`
+environment once, with the secret and a deployment rule that admits only release tags (`v*`), as a tag rule rather than
+a branch rule, so no other workflow or branch can read the key.
