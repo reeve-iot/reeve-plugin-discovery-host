@@ -46,7 +46,7 @@ local network, the other lists the machine's `/sys/bus/usb`. Both pass whatever 
   `.deps.json` and Reeve cannot resolve the plugin's dependencies.
 - The scanner serializes through the source-generated `DiscoveryHostJson` context. When a provider puts a value of a
   new type into candidate metadata, add that type to the context, or serialization fails.
-- Reeve keeps only the candidate metadata keys on its allowlist ([metadata allowlist](https://github.com/reeve-iot/reeve/blob/v1.0.0/docs/reference/discovery.md#metadata-allowlist)). A new key the
+- Reeve keeps only the candidate metadata keys on its allowlist ([metadata allowlist](https://github.com/reeve-iot/reeve/blob/v1.1.0/docs/reference/discovery.md#metadata-allowlist)). A new key the
   scanner sends must be on that list, or Reeve drops it.
 
 ## Pull requests

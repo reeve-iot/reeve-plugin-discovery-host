@@ -6,7 +6,18 @@ The plugin and the scanner image are released together under one version.
 
 ## [1.1.0] - Unreleased
 
+Built against the Reeve 1.1.0 SDK. It needs Reeve 1.1.0 or later.
+
+### Changed
+
+- The Reeve SDK (`Reeve.PluginAbstractions`, `Reeve.Discovery.Contracts`) and `Reeve.PluginDev` move to 1.1.0, and
+  the plugin's `minBackendVersion` to 1.1.0.
+
 ### Security
+
+- The release is signed with `Reeve.PluginDev` 1.1.0, whose signature covers a digest of every file of the build
+  (`reeve-build-v1`), not only the entry DLL. Reeve 1.1.0 treats a multi-file build signed over the entry DLL alone,
+  as 1.0.0 was, as unsigned.
 
 - The SSDP scan bounds what hosts on the local network can make it do. It ignores datagrams over 8 KiB, header values
   over 512 characters or with control or invisible formatting characters, and lines after the end of the headers. It
