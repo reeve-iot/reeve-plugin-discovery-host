@@ -4,7 +4,7 @@ All notable changes to this project are documented in this file. The format foll
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 The plugin and the scanner image are released together under one version.
 
-## [1.1.0] - Unreleased
+## [1.1.0] - 2026-12-01
 
 Built against the Reeve 1.1.0 SDK. It needs Reeve 1.1.0 or later.
 
@@ -36,9 +36,8 @@ Built against the Reeve 1.1.0 SDK. It needs Reeve 1.1.0 or later.
 
 ### Build
 
-- The scanner image's base images and Dockerfile frontend are pinned by digest. Renovate is configured to keep image
-  digests pinned and to pin the GitHub Actions to commit SHAs; the workflows reference actions by tag until its pin
-  pull request is merged.
+- The scanner image's base images and Dockerfile frontend are pinned by digest, and the workflows reference GitHub
+  Actions by commit SHA. Renovate keeps both pins current.
 
 ## [1.0.0] - 2026-11-28
 
