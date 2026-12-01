@@ -66,8 +66,10 @@ Renovate keeps NuGet packages, the Dockerfile base images and GitHub Actions up 
 The Release workflow (`.github/workflows/release.yml`) runs CI and, at the same time, builds the scanner image
 natively on an amd64 and an arm64 runner. `tools/image-index.sh` joins the two images into an OCI image index, and the
 workflow packs the plugin with `reeve-plugindev pack`, stamping the index digest into the manifest and signing the
-build with the `REEVE_PLUGIN_SIGNING_KEY` secret under the `reeve` signer label. The secret must hold the Reeve
-publisher key; the workflow checks its public half. Only when CI and the build have both passed does it push each
+build with the `REEVE_PLUGIN_SIGNING_KEY` secret under the `reeve` signer label. The signature covers a digest of
+every file of the build (`reeve-build-v1`), which needs `reeve-plugindev` 1.1.0 or later: 1.0.x signed only the entry
+DLL, and Reeve 1.1.0 treats such a multi-file build as unsigned. The secret must hold the Reeve publisher key; the
+workflow checks its public half. Only when CI and the build have both passed does it push each
 architecture's image by digest and the index as `ghcr.io/reeve-iot/reeve-plugin-discovery-host/discovery-host:X.Y.Z`,
 so the registry holds no per-architecture tags, then the plugin to
 `ghcr.io/reeve-iot/reeve-plugin-discovery-host:X.Y.Z`, and then create the GitHub Release with that version's
