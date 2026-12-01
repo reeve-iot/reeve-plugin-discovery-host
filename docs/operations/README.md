@@ -5,7 +5,7 @@ This guide covers what it needs, how to install and configure it, and how to tro
 
 ## Requirements
 
-- Reeve 1.0.0 or later. The plugin's `minBackendVersion` is 1.0.0.
+- Reeve 1.1.0 or later. The plugin's `minBackendVersion` is 1.1.0.
 - The Kubernetes workload provider. The Docker workload provider refuses per-node workloads when you install, so the
   scan does not run on a Docker-only installation.
 - `linux/amd64` or `linux/arm64` nodes. The image is built for both.
