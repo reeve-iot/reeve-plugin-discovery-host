@@ -122,7 +122,7 @@ These are the lines to look for in a scan pod's log:
 | `SSDP scan starting. Rounds=... Targets=...` | Information | The SSDP rounds and search targets |
 | `USB scan starting.`, `GPU scan starting.` | Information | The USB and GPU scans started |
 | `discovery.gpu.render_nodes: <n> render node(s) under <path>` | Information | What the GPU scan found |
-| `SSDP scan for ... stopped listening after ... candidates; ...` | Warning | The scan reached its limit of 256 candidates; later answers were ignored |
+| `discovery.ssdp.limit: ignored ... SSDP answer(s) over the limit ...` | Warning | The SSDP scan reached its limit of 256 candidates, or 64 from one address; the answers over it were not reported |
 | `discovery.host.deadline: ...` | Warning | The deadline cut the run short |
 | `discovery.host.shutdown: ...` | Warning | The pod was stopped before the scans finished |
 | `discovery.host.finished` | Information | The run ended |

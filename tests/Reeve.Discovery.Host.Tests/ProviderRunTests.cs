@@ -104,7 +104,7 @@ public sealed class ProviderRunTests
     }
 
     [Fact]
-    public async Task Usb_device_strings_with_control_characters_or_of_unreasonable_length_are_treated_as_absent()
+    public async Task Usb_device_strings_with_control_or_formatting_characters_or_of_unreasonable_length_are_treated_as_absent()
     {
         if (!OperatingSystem.IsLinux())
         {
@@ -120,7 +120,7 @@ public sealed class ProviderRunTests
             File.WriteAllText(Path.Combine(dir, "idVendor"), "dead\n");
             File.WriteAllText(Path.Combine(dir, "idProduct"), "beef\n");
             File.WriteAllText(Path.Combine(dir, "serial"), "ABC\u001b[2J123\n");
-            File.WriteAllText(Path.Combine(dir, "manufacturer"), "Evil\rinfo: forged\n");
+            File.WriteAllText(Path.Combine(dir, "manufacturer"), "Evil\u202eLabs\n");
             File.WriteAllText(Path.Combine(dir, "product"), new string('p', UsbDiscoveryProvider.MaxDeviceStringLength + 1) + "\n");
 
             var reporter = Substitute.For<IDiscoveryReporter>();

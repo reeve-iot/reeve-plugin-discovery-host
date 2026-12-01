@@ -239,12 +239,12 @@ public class UsbDiscoveryProvider
     internal const int MaxDeviceStringLength = 256;
 
     // The serial, manufacturer and product strings come from the device's own descriptors, so whoever plugs a device
-    // in chooses them. A string with control characters or of unreasonable length is treated as absent rather than
-    // passed on to the logs and the backend.
+    // in chooses them. A string with control or invisible formatting characters, or of unreasonable length, is
+    // treated as absent rather than passed on to the logs and the backend.
     private static string? ReadDeviceString(string dir, string filename)
     {
         var value = ReadSysfsFile(dir, filename);
-        return value is null || value.Length > MaxDeviceStringLength || value.Any(char.IsControl) ? null : value;
+        return value is not null && DeviceText.IsSafe(value, MaxDeviceStringLength) ? value : null;
     }
 
     private Dictionary<string, string> BuildSymlinkMap()

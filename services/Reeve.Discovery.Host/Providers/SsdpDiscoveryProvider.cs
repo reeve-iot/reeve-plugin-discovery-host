@@ -17,6 +17,7 @@ public class SsdpDiscoveryProvider
     internal const int MaxDatagramBytes = 8 * 1024;
     internal const int MaxHeaderValueLength = 512;
     internal const int MaxCandidatesPerScan = 256;
+    internal const int MaxCandidatesPerAddress = 64;
 
     private readonly SsdpOptions _options;
     private readonly IDiscoveryReporter _reporter;
@@ -38,29 +39,32 @@ public class SsdpDiscoveryProvider
         _logger.LogInformation("SSDP scan starting. Rounds={Rounds} Targets={Targets}",
             rounds, string.Join(",", _options.ServiceTargets));
 
+        var collector = new SsdpCandidateCollector(MaxCandidatesPerScan, MaxCandidatesPerAddress);
+
         for (var round = 0; round < rounds && !ct.IsCancellationRequested; round++)
         {
-            await ScanAsync(ct);
+            await ScanAsync(collector, ct);
+        }
+
+        if (collector.Rejected > 0)
+        {
+            _logger.LogWarning(
+                "discovery.ssdp.limit: ignored {Rejected} SSDP answer(s) over the limit of {Total} candidates per scan or {PerAddress} per responding address",
+                collector.Rejected, MaxCandidatesPerScan, MaxCandidatesPerAddress);
         }
     }
 
-    private async Task ScanAsync(CancellationToken ct)
+    private async Task ScanAsync(SsdpCandidateCollector collector, CancellationToken ct)
     {
-        var discovered = new Dictionary<string, DiscoveryCandidateEnvelope>(StringComparer.OrdinalIgnoreCase);
+        var found = new List<DiscoveryCandidateEnvelope>();
 
         foreach (var target in _options.ServiceTargets)
         {
             if (ct.IsCancellationRequested) break;
 
-            if (discovered.Count >= MaxCandidatesPerScan) break;
-
             try
             {
-                var responses = await SendMSearchAsync(target, MaxCandidatesPerScan - discovered.Count, ct);
-                foreach (var (usn, envelope) in responses)
-                {
-                    discovered.TryAdd(usn, envelope);
-                }
+                await SendMSearchAsync(target, collector, found, ct);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
@@ -72,22 +76,20 @@ public class SsdpDiscoveryProvider
             }
         }
 
-        foreach (var envelope in discovered.Values)
+        foreach (var envelope in found)
         {
             await _reporter.PublishAsync(envelope, ct);
         }
 
-        if (discovered.Count > 0)
+        if (found.Count > 0)
         {
-            _logger.LogDebug("SSDP scan complete. Found {Count} unique candidates.", discovered.Count);
+            _logger.LogDebug("SSDP round complete. Found {Count} new candidates.", found.Count);
         }
     }
 
-    private async Task<Dictionary<string, DiscoveryCandidateEnvelope>> SendMSearchAsync(
-        string searchTarget, int capacity, CancellationToken ct)
+    private async Task SendMSearchAsync(
+        string searchTarget, SsdpCandidateCollector collector, List<DiscoveryCandidateEnvelope> found, CancellationToken ct)
     {
-        var results = new Dictionary<string, DiscoveryCandidateEnvelope>(StringComparer.OrdinalIgnoreCase);
-
         using var udp = new UdpClient();
         udp.EnableBroadcast = true;
         udp.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);
@@ -115,47 +117,17 @@ public class SsdpDiscoveryProvider
             {
                 var result = await udp.ReceiveAsync(timeoutCts.Token);
                 var envelope = ParseSsdpResponse(result.Buffer, result.RemoteEndPoint);
-                if (envelope is null)
+                if (envelope is not null && collector.TryAdd(envelope, result.RemoteEndPoint.Address))
                 {
-                    continue;
+                    _logger.LogDebug("SSDP response: usn={Usn} address={Address}", envelope.Identifier, result.RemoteEndPoint.Address);
+                    found.Add(envelope);
                 }
-
-                if (!TryCollect(results, envelope, capacity))
-                {
-                    _logger.LogWarning(
-                        "SSDP scan for {Target} stopped listening after {Count} candidates; further responses are ignored.",
-                        searchTarget, results.Count);
-                    break;
-                }
-
-                _logger.LogDebug("SSDP response: usn={Usn} address={Address}", envelope.Identifier, result.RemoteEndPoint.Address);
             }
             catch (OperationCanceledException)
             {
                 break;
             }
         }
-
-        return results;
-    }
-
-    // Adds a candidate unless it is already known. Returns false, adding nothing, once the results hold capacity
-    // candidates and this one is new.
-    internal static bool TryCollect(
-        Dictionary<string, DiscoveryCandidateEnvelope> results, DiscoveryCandidateEnvelope envelope, int capacity)
-    {
-        if (results.ContainsKey(envelope.Identifier))
-        {
-            return true;
-        }
-
-        if (results.Count >= capacity)
-        {
-            return false;
-        }
-
-        results.Add(envelope.Identifier, envelope);
-        return true;
     }
 
     internal static DiscoveryCandidateEnvelope? ParseSsdpResponse(byte[] datagram, IPEndPoint remoteEndpoint)
@@ -217,8 +189,11 @@ public class SsdpDiscoveryProvider
     }
 
     // LOCATION is the URL of the device description, which a consumer of the candidate may fetch. Keep it only when
-    // it is a plain http(s) URL on the address that sent the response, so a host on the LAN cannot point that fetch
-    // at another host, such as a cloud metadata endpoint or a service on the node.
+    // it is a plain http(s) URL on the address that sent the response, and never one on a loopback, unspecified,
+    // multicast, broadcast or cloud metadata address. This narrows where a host on the LAN can point that fetch; it
+    // is not a substitute for an egress policy on whatever does the fetching, since UDP source addresses can be
+    // forged. The URL is passed on in its canonical form, so a consumer cannot read an unusual host spelling such as
+    // http://0xC0A80114/ as a different host.
     internal static string? ValidateLocation(string? location, IPAddress responder)
     {
         if (string.IsNullOrEmpty(location) ||
@@ -226,15 +201,40 @@ public class SsdpDiscoveryProvider
             (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps) ||
             !string.IsNullOrEmpty(uri.UserInfo) ||
             (uri.HostNameType != UriHostNameType.IPv4 && uri.HostNameType != UriHostNameType.IPv6) ||
-            !IPAddress.TryParse(uri.DnsSafeHost, out var host))
+            !IPAddress.TryParse(uri.DnsSafeHost, out var parsed))
         {
             return null;
         }
 
-        return Normalize(host).Equals(Normalize(responder)) ? location : null;
+        var host = Normalize(parsed);
+        return host.Equals(Normalize(responder)) && !IsForbiddenTarget(host) ? uri.AbsoluteUri : null;
 
         static IPAddress Normalize(IPAddress address) =>
             address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address;
+    }
+
+    private static readonly IPAddress[] MetadataAddresses =
+    [
+        IPAddress.Parse("169.254.169.254"),
+        IPAddress.Parse("168.63.129.16"),
+        IPAddress.Parse("100.100.100.200"),
+        IPAddress.Parse("fd00:ec2::254"),
+    ];
+
+    private static bool IsForbiddenTarget(IPAddress address)
+    {
+        if (IPAddress.IsLoopback(address) || address.IsIPv6Multicast || MetadataAddresses.Contains(address))
+        {
+            return true;
+        }
+
+        if (address.AddressFamily == AddressFamily.InterNetwork)
+        {
+            var first = address.GetAddressBytes()[0];
+            return first == 0 || first >= 224;
+        }
+
+        return address.Equals(IPAddress.IPv6Any);
     }
 
     private static Dictionary<string, string> ParseHeaders(string responseText)
@@ -252,9 +252,9 @@ public class SsdpDiscoveryProvider
             var key = line[..colonIdx].Trim();
             var value = line[(colonIdx + 1)..].Trim();
 
-            // A value with control characters (a stray CR, ESC, NUL) or of unreasonable length is dropped rather
-            // than passed on to the logs and the backend.
-            if (value.Length > MaxHeaderValueLength || value.Any(char.IsControl)) continue;
+            // A value with control or invisible formatting characters (a stray CR, ESC, NUL, a bidi override) or of
+            // unreasonable length is dropped rather than passed on to the logs and the backend.
+            if (!DeviceText.IsSafe(value, MaxHeaderValueLength)) continue;
 
             headers.TryAdd(key, value);
         }

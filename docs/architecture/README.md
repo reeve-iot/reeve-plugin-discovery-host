@@ -49,15 +49,21 @@ configured name wins.
 ### SSDP
 
 The SSDP scan sends `Rounds` M-SEARCH requests (`MX: 3`) for each search target and reads answers for
-`ResponseTimeoutMs` after each, then reports that round's candidates. A response without a USN is ignored. The
-candidate's identifier is the USN, and its metadata holds the responder's address and source port, the search
-target and the `LOCATION` and `SERVER` headers when present.
+`ResponseTimeoutMs` after each, then reports the candidates that round found and earlier rounds did not. A response
+without a USN is ignored. The candidate's identifier is the USN, and its metadata holds the responder's address and
+source port, the search target and the `LOCATION` and `SERVER` headers when present.
 
 Any host on the network can answer, so the scan bounds what an answer can carry. It ignores a datagram over 8 KiB and
-the lines after the blank line that ends the headers. It drops a header value over 512 characters or with control
-characters; when that is the USN, the response is ignored. It keeps `LOCATION` only when it is an `http` or `https`
-URL without user info whose host is the IP address that sent the response, so whatever later fetches the device
-description cannot be pointed at another host. Each scan reports at most 256 candidates and then stops listening.
+the lines after the blank line that ends the headers. It drops a header value over 512 characters or with control or
+invisible formatting characters, and ignores a response left with no usable USN. Across all its rounds a scan reports
+at most 256 candidates, and at most 64 from any one responding address; answers over either limit are counted and
+logged once as a warning.
+
+The scan keeps `LOCATION` only when it is an `http` or `https` URL without user info whose host is the IP address that
+sent the response and is not a loopback, unspecified, broadcast, multicast or cloud metadata address
+(`169.254.169.254`, `168.63.129.16`, `100.100.100.200`, `fd00:ec2::254`), and passes it on in canonical form. This
+narrows where a host on the network can point a fetch of the device description. It does not make `LOCATION`
+trustworthy: a UDP source address can be forged, so whatever fetches the URL must apply its own egress policy.
 
 ### USB
 
@@ -65,8 +71,8 @@ The USB scan reads `/sys/bus/usb/devices` on Linux; on any other OS it reports n
 and product id becomes a candidate, root hubs excepted. The identifier is `vendor:product:serial`, or
 `vendor:product:<sysfs directory name>` when the device has no serial number. The metadata holds the vendor and
 product ids, the sysfs directory name, and the manufacturer and product names when the device reports them. The
-serial, manufacturer and product strings come from the device itself, so one with control characters or over 256
-characters is treated as absent.
+serial, manufacturer and product strings come from the device itself, so one with control or invisible formatting
+characters or over 256 characters is treated as absent.
 
 For a USB-serial device the inventory record uses the stable `/dev/serial/by-id` path, never the tty node, which can
 change between boots. A by-id link names its tty, so the scan matches a device to its links through the tty nodes

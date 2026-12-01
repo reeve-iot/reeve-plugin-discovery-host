@@ -9,15 +9,27 @@ The plugin and the scanner image are released together under one version.
 ### Security
 
 - The SSDP scan bounds what hosts on the local network can make it do. It ignores datagrams over 8 KiB, header values
-  over 512 characters or with control characters, and lines after the end of the headers, and reports at most 256
-  candidates per scan.
+  over 512 characters or with control or invisible formatting characters, and lines after the end of the headers. It
+  reports at most 256 candidates per scan, across all rounds, and at most 64 from any one address, so one host cannot
+  crowd out the real devices.
 - The SSDP scan reports a device's `LOCATION` only when it is an `http` or `https` URL on the address that sent the
-  response, so a host on the network cannot point Reeve at a different host, such as a cloud metadata endpoint or a
-  service on the node. The candidate is still reported without it.
+  response, and never one on a loopback, unspecified, broadcast, multicast or cloud metadata address. It passes the
+  URL on in canonical form. This narrows where a host on the network can point a fetch of the device description, but
+  UDP source addresses can be forged, so whatever fetches it still needs its own egress policy. The candidate is still
+  reported without `LOCATION`.
 - The USB scan treats a serial, manufacturer or product string from a device descriptor as absent when it has control
-  characters or is over 256 characters.
-- The scanner image's base images are pinned by digest, and Renovate pins the base image digests and the GitHub
-  Actions to commit SHAs.
+  or invisible formatting characters or is over 256 characters. A device whose serial is dropped is identified by its
+  sysfs path instead.
+
+### Changed
+
+- The second SSDP round reports only the candidates the first round did not find, instead of reporting them all again.
+
+### Build
+
+- The scanner image's base images and Dockerfile frontend are pinned by digest. Renovate is configured to keep image
+  digests pinned and to pin the GitHub Actions to commit SHAs; the workflows reference actions by tag until its pin
+  pull request is merged.
 
 ## [1.0.0] - 2026-11-28
 

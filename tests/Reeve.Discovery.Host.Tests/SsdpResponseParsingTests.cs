@@ -54,8 +54,8 @@ public sealed class SsdpResponseParsingTests
     [Fact]
     public void An_https_location_on_the_responder_is_kept()
     {
-        SsdpDiscoveryProvider.ValidateLocation("https://192.168.1.20:443/desc.xml", Responder.Address)
-            .Should().Be("https://192.168.1.20:443/desc.xml");
+        SsdpDiscoveryProvider.ValidateLocation("https://192.168.1.20:8443/desc.xml", Responder.Address)
+            .Should().Be("https://192.168.1.20:8443/desc.xml");
     }
 
     [Fact]
@@ -125,17 +125,82 @@ public sealed class SsdpResponseParsingTests
             .Should().BeNull();
     }
 
-    [Fact]
-    public void Collecting_stops_at_capacity_but_still_accepts_repeats_of_known_candidates()
+    [Theory]
+    [InlineData("169.254.169.254", "http://169.254.169.254/latest/meta-data/")]
+    [InlineData("168.63.129.16", "http://168.63.129.16/machine")]
+    [InlineData("100.100.100.200", "http://100.100.100.200/latest/meta-data/")]
+    [InlineData("fd00:ec2::254", "http://[fd00:ec2::254]/latest/meta-data/")]
+    [InlineData("127.0.0.1", "http://127.0.0.1:10250/pods")]
+    [InlineData("::1", "http://[::1]/")]
+    [InlineData("0.0.0.0", "http://0.0.0.0:8080/")]
+    [InlineData("255.255.255.255", "http://255.255.255.255/")]
+    [InlineData("239.255.255.250", "http://239.255.255.250:1900/")]
+    public void A_location_on_a_loopback_unspecified_broadcast_multicast_or_metadata_address_is_dropped_even_from_that_address(
+        string responder, string location)
     {
-        var results = new Dictionary<string, DiscoveryCandidateEnvelope>(StringComparer.OrdinalIgnoreCase);
-        DiscoveryCandidateEnvelope Candidate(string usn) => new("ssdp", usn, new Dictionary<string, object?>(), DateTimeOffset.UtcNow);
+        SsdpDiscoveryProvider.ValidateLocation(location, IPAddress.Parse(responder)).Should().BeNull();
+    }
 
-        SsdpDiscoveryProvider.TryCollect(results, Candidate("uuid:a"), capacity: 2).Should().BeTrue();
-        SsdpDiscoveryProvider.TryCollect(results, Candidate("uuid:b"), capacity: 2).Should().BeTrue();
-        SsdpDiscoveryProvider.TryCollect(results, Candidate("UUID:A"), capacity: 2).Should().BeTrue();
-        SsdpDiscoveryProvider.TryCollect(results, Candidate("uuid:c"), capacity: 2).Should().BeFalse();
+    [Fact]
+    public void A_link_local_location_from_its_own_address_is_kept()
+    {
+        SsdpDiscoveryProvider.ValidateLocation("http://169.254.12.34:80/desc.xml", IPAddress.Parse("169.254.12.34"))
+            .Should().Be("http://169.254.12.34/desc.xml");
+    }
 
-        results.Keys.Should().BeEquivalentTo("uuid:a", "uuid:b");
+    [Theory]
+    [InlineData("http://0xC0A80114/desc.xml")]
+    [InlineData("http://3232235796/desc.xml")]
+    [InlineData("http://0300.0250.01.024/desc.xml")]
+    [InlineData("http://192.168.276/desc.xml")]
+    public void A_location_with_an_unusual_spelling_of_the_responder_is_passed_on_in_canonical_form(string location)
+    {
+        SsdpDiscoveryProvider.ValidateLocation(location, Responder.Address).Should().Be("http://192.168.1.20/desc.xml");
+    }
+
+    [Fact]
+    public void A_header_value_with_invisible_formatting_characters_is_dropped()
+    {
+        SsdpDiscoveryProvider.ParseSsdpResponse(Response("USN: uuid:\u202egnp.exe"), Responder).Should().BeNull();
+
+        var envelope = SsdpDiscoveryProvider.ParseSsdpResponse(
+            Response("USN: uuid:device-1", "SERVER: a\u2028b", "ST: up\u200bnp:rootdevice"), Responder);
+        envelope.Should().NotBeNull();
+        envelope!.Metadata.Should().NotContainKey(EnvelopeMetadataKeys.SsdpServer);
+        envelope.Metadata.Should().NotContainKey(EnvelopeMetadataKeys.SsdpSt);
+    }
+
+    private static DiscoveryCandidateEnvelope Candidate(string usn) =>
+        new("ssdp", usn, new Dictionary<string, object?>(), DateTimeOffset.UtcNow);
+
+    [Fact]
+    public void The_collector_adds_new_candidates_up_to_its_capacity_and_ignores_repeats()
+    {
+        var collector = new SsdpCandidateCollector(capacity: 2, perAddressCapacity: 10);
+        var source = Responder.Address;
+
+        collector.TryAdd(Candidate("uuid:a"), source).Should().BeTrue();
+        collector.TryAdd(Candidate("UUID:A"), source).Should().BeFalse();
+        collector.TryAdd(Candidate("uuid:b"), IPAddress.Parse("192.168.1.21")).Should().BeTrue();
+        collector.TryAdd(Candidate("uuid:c"), IPAddress.Parse("192.168.1.22")).Should().BeFalse();
+
+        collector.Count.Should().Be(2);
+        collector.Rejected.Should().Be(1);
+    }
+
+    [Fact]
+    public void One_address_cannot_crowd_out_the_others()
+    {
+        var collector = new SsdpCandidateCollector(capacity: 10, perAddressCapacity: 2);
+        var flooder = IPAddress.Parse("192.168.1.66");
+
+        for (var i = 0; i < 100; i++)
+        {
+            collector.TryAdd(Candidate($"uuid:flood-{i}"), flooder);
+        }
+
+        collector.TryAdd(Candidate("uuid:real-device"), Responder.Address).Should().BeTrue();
+        collector.Count.Should().Be(3);
+        collector.Rejected.Should().Be(98);
     }
 }
