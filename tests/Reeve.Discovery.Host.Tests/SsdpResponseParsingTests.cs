@@ -135,6 +135,8 @@ public sealed class SsdpResponseParsingTests
     [InlineData("0.0.0.0", "http://0.0.0.0:8080/")]
     [InlineData("255.255.255.255", "http://255.255.255.255/")]
     [InlineData("239.255.255.250", "http://239.255.255.250:1900/")]
+    [InlineData("169.254.170.2", "http://169.254.170.2/v2/credentials/x")]
+    [InlineData("169.254.170.23", "http://169.254.170.23/v1/credentials")]
     public void A_location_on_a_loopback_unspecified_broadcast_multicast_or_metadata_address_is_dropped_even_from_that_address(
         string responder, string location)
     {
@@ -162,6 +164,7 @@ public sealed class SsdpResponseParsingTests
     public void A_header_value_with_invisible_formatting_characters_is_dropped()
     {
         SsdpDiscoveryProvider.ParseSsdpResponse(Response("USN: uuid:\u202egnp.exe"), Responder).Should().BeNull();
+        SsdpDiscoveryProvider.ParseSsdpResponse(Response("USN: uuid:dev\U000E0049\U000E0047"), Responder).Should().BeNull();
 
         var envelope = SsdpDiscoveryProvider.ParseSsdpResponse(
             Response("USN: uuid:device-1", "SERVER: a\u2028b", "ST: up\u200bnp:rootdevice"), Responder);
@@ -202,5 +205,13 @@ public sealed class SsdpResponseParsingTests
         collector.TryAdd(Candidate("uuid:real-device"), Responder.Address).Should().BeTrue();
         collector.Count.Should().Be(3);
         collector.Rejected.Should().Be(98);
+    }
+
+    [Fact]
+    public void A_location_whose_canonical_form_is_over_the_length_limit_is_dropped()
+    {
+        var location = "http://192.168.1.20/" + new string('%', 170);
+        location.Length.Should().BeLessThan(SsdpDiscoveryProvider.MaxHeaderValueLength);
+        SsdpDiscoveryProvider.ValidateLocation(location, Responder.Address).Should().BeNull();
     }
 }

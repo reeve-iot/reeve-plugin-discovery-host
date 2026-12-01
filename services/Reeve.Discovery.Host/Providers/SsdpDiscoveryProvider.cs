@@ -41,30 +41,35 @@ public class SsdpDiscoveryProvider
 
         var collector = new SsdpCandidateCollector(MaxCandidatesPerScan, MaxCandidatesPerAddress);
 
-        for (var round = 0; round < rounds && !ct.IsCancellationRequested; round++)
+        try
         {
-            await ScanAsync(collector, ct);
+            for (var round = 0; round < rounds && !ct.IsCancellationRequested; round++)
+            {
+                await ScanAsync(collector, ct);
+            }
         }
-
-        if (collector.Rejected > 0)
+        finally
         {
-            _logger.LogWarning(
-                "discovery.ssdp.limit: ignored {Rejected} SSDP answer(s) over the limit of {Total} candidates per scan or {PerAddress} per responding address",
-                collector.Rejected, MaxCandidatesPerScan, MaxCandidatesPerAddress);
+            if (collector.Rejected > 0)
+            {
+                _logger.LogWarning(
+                    "discovery.ssdp.limit: ignored {Rejected} SSDP answer(s) over the limit of {Total} candidates per scan or {PerAddress} per responding address",
+                    collector.Rejected, MaxCandidatesPerScan, MaxCandidatesPerAddress);
+            }
         }
     }
 
+    // Each round reports every candidate the scan holds so far, so a report the backend missed in one round is sent
+    // again in the next.
     private async Task ScanAsync(SsdpCandidateCollector collector, CancellationToken ct)
     {
-        var found = new List<DiscoveryCandidateEnvelope>();
-
         foreach (var target in _options.ServiceTargets)
         {
             if (ct.IsCancellationRequested) break;
 
             try
             {
-                await SendMSearchAsync(target, collector, found, ct);
+                await SendMSearchAsync(target, collector, ct);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
@@ -76,19 +81,19 @@ public class SsdpDiscoveryProvider
             }
         }
 
-        foreach (var envelope in found)
+        foreach (var envelope in collector.Candidates)
         {
             await _reporter.PublishAsync(envelope, ct);
         }
 
-        if (found.Count > 0)
+        if (collector.Count > 0)
         {
-            _logger.LogDebug("SSDP round complete. Found {Count} new candidates.", found.Count);
+            _logger.LogDebug("SSDP round complete. {Count} unique candidates so far.", collector.Count);
         }
     }
 
     private async Task SendMSearchAsync(
-        string searchTarget, SsdpCandidateCollector collector, List<DiscoveryCandidateEnvelope> found, CancellationToken ct)
+        string searchTarget, SsdpCandidateCollector collector, CancellationToken ct)
     {
         using var udp = new UdpClient();
         udp.EnableBroadcast = true;
@@ -120,7 +125,6 @@ public class SsdpDiscoveryProvider
                 if (envelope is not null && collector.TryAdd(envelope, result.RemoteEndPoint.Address))
                 {
                     _logger.LogDebug("SSDP response: usn={Usn} address={Address}", envelope.Identifier, result.RemoteEndPoint.Address);
-                    found.Add(envelope);
                 }
             }
             catch (OperationCanceledException)
@@ -207,7 +211,14 @@ public class SsdpDiscoveryProvider
         }
 
         var host = Normalize(parsed);
-        return host.Equals(Normalize(responder)) && !IsForbiddenTarget(host) ? uri.AbsoluteUri : null;
+        if (!host.Equals(Normalize(responder)) || IsForbiddenTarget(host))
+        {
+            return null;
+        }
+
+        // Canonical form percent-encodes, so it can be longer than the header it came from.
+        var canonical = uri.AbsoluteUri;
+        return canonical.Length <= MaxHeaderValueLength ? canonical : null;
 
         static IPAddress Normalize(IPAddress address) =>
             address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address;
@@ -230,8 +241,12 @@ public class SsdpDiscoveryProvider
 
         if (address.AddressFamily == AddressFamily.InterNetwork)
         {
-            var first = address.GetAddressBytes()[0];
-            return first == 0 || first >= 224;
+            var b = address.GetAddressBytes();
+
+            // 0/8, multicast and reserved (224/4, 240/4, which includes 255.255.255.255), and the link-local ranges
+            // that hold cloud metadata and credential endpoints (169.254.169.0/24, 169.254.170.0/24, e.g. the ECS
+            // and EKS Pod Identity credential agents). The rest of 169.254/16 stays open for UPnP AutoIP devices.
+            return b[0] == 0 || b[0] >= 224 || (b[0] == 169 && b[1] == 254 && b[2] is 169 or 170);
         }
 
         return address.Equals(IPAddress.IPv6Any);

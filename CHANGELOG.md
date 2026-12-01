@@ -10,20 +10,18 @@ The plugin and the scanner image are released together under one version.
 
 - The SSDP scan bounds what hosts on the local network can make it do. It ignores datagrams over 8 KiB, header values
   over 512 characters or with control or invisible formatting characters, and lines after the end of the headers. It
-  reports at most 256 candidates per scan, across all rounds, and at most 64 from any one address, so one host cannot
-  crowd out the real devices.
+  reports at most 256 candidates per scan, across all rounds, and at most 64 from any one address, so a single address
+  cannot fill the scan.
 - The SSDP scan reports a device's `LOCATION` only when it is an `http` or `https` URL on the address that sent the
-  response, and never one on a loopback, unspecified, broadcast, multicast or cloud metadata address. It passes the
-  URL on in canonical form. This narrows where a host on the network can point a fetch of the device description, but
+  response, and never one on a loopback, unspecified, multicast or reserved address (which includes
+  255.255.255.255) or in the link-local ranges of the cloud metadata and credential endpoints (169.254.169.0/24,
+  169.254.170.0/24, 168.63.129.16, 100.100.100.200, fd00:ec2::254). It passes the URL on in canonical form, and drops
+  it when that is over 512 characters. This narrows where a host on the network can point a fetch of the device description, but
   UDP source addresses can be forged, so whatever fetches it still needs its own egress policy. The candidate is still
   reported without `LOCATION`.
 - The USB scan treats a serial, manufacturer or product string from a device descriptor as absent when it has control
   or invisible formatting characters or is over 256 characters. A device whose serial is dropped is identified by its
   sysfs path instead.
-
-### Changed
-
-- The second SSDP round reports only the candidates the first round did not find, instead of reporting them all again.
 
 ### Build
 
