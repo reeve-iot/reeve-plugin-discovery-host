@@ -6,3 +6,5 @@ obj/
 .idea/
 *.swp
 .DS_Store
+
+.claude/
