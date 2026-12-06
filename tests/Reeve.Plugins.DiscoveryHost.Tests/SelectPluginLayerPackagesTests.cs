@@ -1,6 +1,7 @@
 using System.Text.Json;
 using AwesomeAssertions;
 using Microsoft.Build.Framework;
+using Reeve.ThirdPartyNotices;
 using Xunit;
 
 namespace Reeve.Plugins.DiscoveryHost.Tests;

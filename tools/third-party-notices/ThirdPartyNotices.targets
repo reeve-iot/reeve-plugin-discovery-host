@@ -18,7 +18,7 @@
     </Task>
   </UsingTask>
 
-  <UsingTask TaskName="ReeveSelectPluginLayerPackages"
+  <UsingTask TaskName="Reeve.ThirdPartyNotices.ReeveSelectPluginLayerPackages"
              TaskFactory="RoslynCodeTaskFactory"
              AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
     <ParameterGroup>
@@ -46,12 +46,12 @@
       <Output TaskParameter="Lines" ItemName="_ReeveNoticesHostShared" />
     </ReadLinesFromFile>
 
-    <ReeveSelectPluginLayerPackages Condition="'$(ReeveStripHostSharedOnPublish)' == 'true'"
+    <Reeve.ThirdPartyNotices.ReeveSelectPluginLayerPackages Condition="'$(ReeveStripHostSharedOnPublish)' == 'true'"
                                     ProjectAssetsFile="$(ProjectAssetsFile)"
                                     TargetFramework="$(TargetFramework)"
                                     HostSharedAssemblies="@(_ReeveNoticesHostShared)">
       <Output TaskParameter="LayerPackages" ItemName="_ReeveLayerPackage" />
-    </ReeveSelectPluginLayerPackages>
+    </Reeve.ThirdPartyNotices.ReeveSelectPluginLayerPackages>
 
     <PropertyGroup Condition="'$(ReeveStripHostSharedOnPublish)' == 'true'">
       <_ReeveLayerPackageList>|@(_ReeveLayerPackage, '|')|</_ReeveLayerPackageList>

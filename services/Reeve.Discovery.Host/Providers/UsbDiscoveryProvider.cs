@@ -186,7 +186,7 @@ public class UsbDiscoveryProvider
         }
     }
 
-    private static IReadOnlyList<string> ReadTtyNames(string deviceDir, string dirName)
+    private static string[] ReadTtyNames(string deviceDir, string dirName)
     {
         var names = new SortedSet<string>(StringComparer.Ordinal);
         foreach (var interfaceDir in EnumerateDirectoriesOrNone(deviceDir, dirName + ":*"))
@@ -210,7 +210,7 @@ public class UsbDiscoveryProvider
         return names.ToArray();
     }
 
-    private static IEnumerable<string> EnumerateDirectoriesOrNone(string dir, string pattern)
+    private static string[] EnumerateDirectoriesOrNone(string dir, string pattern)
     {
         try
         {
