@@ -40,8 +40,9 @@ local network, the other lists the machine's `/sys/bus/usb`. Both pass whatever 
 - The workload declares no `network.ports`. Under host networking a port is an exclusive node port and can collide
   with a service already listening on the node.
 - The plugin compiles in constants from the SDK, such as the permission code. When you move `ReeveSdkVersion`, set
-  `minBackendVersion` in `reeve-plugin.json` and `PLUGINDEV_VERSION` in the workflows to the same version, and release
-  again.
+  `minBackendVersion` in `reeve-plugin.json` to the same version, and release again. `PLUGINDEV_VERSION` in the
+  workflows moves on its own, with the `Reeve.PluginDev` release the plugin is packed with: `pack` writes the
+  manifest's `declared` section, which Reeve 1.3.0 and later require.
 - `<EnableDynamicLoading>true</EnableDynamicLoading>` stays on the plugin project. Without it the build emits no
   `.deps.json` and Reeve cannot resolve the plugin's dependencies.
 - The scanner serializes through the source-generated `DiscoveryHostJson` context. When a provider puts a value of a
@@ -70,9 +71,10 @@ build with the `REEVE_PLUGIN_SIGNING_KEY` secret of the GitHub Environment `rele
 under the `reeve` signer label. The signature covers a digest of
 every file of the build (`reeve-build-v1`), which needs `reeve-plugindev` 1.1.0 or later: 1.0.x signed only the entry
 DLL, and Reeve 1.1.0 treats such a multi-file build as unsigned. The secret must hold the Reeve publisher key; the
-workflow checks its public half. Only when CI and the build have both passed does it push each
-architecture's image by digest and the index as `ghcr.io/reeve-iot/reeve-plugin-discovery-host/discovery-host:X.Y.Z`,
-so the registry holds no per-architecture tags, then the plugin to
+workflow checks its public half. The release job refuses a packed manifest without a `declared` section. Only when CI
+and the build have both passed does it push each architecture's image by digest and the index as
+`ghcr.io/reeve-iot/reeve-plugin-discovery-host/discovery-host:X.Y.Z`, so the registry holds no per-architecture tags,
+then the plugin to
 `ghcr.io/reeve-iot/reeve-plugin-discovery-host:X.Y.Z`, and then create the GitHub Release with that version's
 `CHANGELOG.md` section as its notes. The plugin and the image always share a version. A version that is already on
 ghcr is not pushed again, so do not move a published tag; to correct a bad release, publish the next version.
