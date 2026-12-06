@@ -4,7 +4,7 @@ All notable changes to this project are documented in this file. The format foll
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 The plugin and the scanner image are released together under one version.
 
-## [1.1.1] - 2026-12-05
+## [1.1.1] - 2026-12-06
 
 The release is packed with `Reeve.PluginDev` 1.3.0, so its manifest carries the `declared` section that the
 Reeve 1.3.0 platform requires. It still needs Reeve 1.1.0 or later.
