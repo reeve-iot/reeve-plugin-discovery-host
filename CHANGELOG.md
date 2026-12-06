@@ -6,12 +6,12 @@ The plugin and the scanner image are released together under one version.
 
 ## [1.1.1] - 2026-12-05
 
-The release is packed with `Reeve.PluginDev` 1.3.0-alpha.1, so its manifest carries the `declared` section that the
+The release is packed with `Reeve.PluginDev` 1.3.0, so its manifest carries the `declared` section that the
 Reeve 1.3.0 platform requires. It still needs Reeve 1.1.0 or later.
 
 ### Changed
 
-- `Reeve.PluginDev` moves to 1.3.0-alpha.1. The Reeve SDK and `minBackendVersion` stay at 1.1.0.
+- `Reeve.PluginDev` moves to 1.3.0. The Reeve SDK and `minBackendVersion` stay at 1.1.0.
 - The release workflow refuses a packed manifest that has no `declared` section.
 
 ## [1.1.0] - 2026-12-01
