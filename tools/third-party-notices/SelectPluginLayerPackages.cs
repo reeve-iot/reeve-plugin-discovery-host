@@ -7,8 +7,12 @@ using System.Linq;
 using System.Text;
 using Microsoft.Build.Framework;
 
+namespace Reeve.ThirdPartyNotices;
+
 public sealed class ReeveSelectPluginLayerPackages : Microsoft.Build.Utilities.Task
 {
+    private static readonly string[] LibrarySections = ["runtime", "native"];
+
     [Required]
     public string ProjectAssetsFile { get; set; } = "";
 
@@ -112,7 +116,7 @@ public sealed class ReeveSelectPluginLayerPackages : Microsoft.Build.Utilities.T
     }
 
     private static bool OwnsSharedAssembly(Obj library, HashSet<string> shared) =>
-        new[] { "runtime", "native" }
+        LibrarySections
             .Select(section => library.Get(section) as Obj)
             .Where(files => files != null)
             .SelectMany(files => files!.Keys)
@@ -262,7 +266,7 @@ public sealed class ReeveSelectPluginLayerPackages : Microsoft.Build.Utilities.T
             }
         }
 
-        private object? Literal()
+        private string Literal()
         {
             var start = _position;
             while (_position < _text.Length && ",]} \t\r\n".IndexOf(_text[_position]) < 0)

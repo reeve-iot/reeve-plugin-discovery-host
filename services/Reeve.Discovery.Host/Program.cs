@@ -35,4 +35,4 @@ builder.Services.AddSingleton<GpuDiscoveryProvider>();
 
 builder.Services.AddHostedService<DiscoveryWorker>();
 
-builder.Build().Run();
+await builder.Build().RunAsync();
