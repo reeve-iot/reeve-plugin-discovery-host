@@ -29,8 +29,8 @@ needs no Linux capability and opens no port.
 
 ## Requirements
 
-- Reeve 1.1.0 or later, with the Kubernetes workload provider. The Docker workload provider does not run per-node
-  workloads.
+- A Reeve host with Reeve SDK 1.4.0 support, with the Kubernetes workload provider. The Docker workload provider does
+  not run per-node workloads.
 - `linux/amd64` or `linux/arm64` nodes.
 - Multicast on the host network for SSDP, and udev for the `/dev/serial/by-id` links of USB-serial adapters.
 - The `workloads.approve` permission to install it.
