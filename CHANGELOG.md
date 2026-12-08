@@ -6,10 +6,11 @@ The plugin and the scanner image are released together under one version.
 
 ## [1.2.0] - 2026-12-08
 
+Built on Reeve SDK 1.4.0 and packed with `Reeve.PluginDev` 1.4.0. It needs a Reeve host with SDK 1.4.0 support.
+
 ### Changed
 
-- Built on Reeve SDK 1.4.0 and packed with `Reeve.PluginDev` 1.4.0. The plugin needs a Reeve host with SDK 1.4.0
-  support: its manifest declares `minSdkVersion` 1.4.0 in place of `minBackendVersion`.
+- The manifest declares `minSdkVersion` 1.4.0 in place of `minBackendVersion`.
 - The release is signed with the new ML-DSA-65 publisher key, which a host that adopts SDK 1.4.0 verifies in place of
   the previous Ed25519 key.
 - The release workflow refuses a packed manifest whose `minSdkVersion` differs from the committed one.

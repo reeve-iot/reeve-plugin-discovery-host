@@ -68,8 +68,8 @@ The Release workflow (`.github/workflows/release.yml`) runs CI and, at the same 
 natively on an amd64 and an arm64 runner. `tools/image-index.sh` joins the two images into an OCI image index, and the
 workflow packs the plugin with `reeve-plugindev pack`, stamping the index digest into the manifest and signing the
 build with the `REEVE_PLUGIN_SIGNING_KEY` secret of the GitHub Environment `release`, which the build job runs in,
-under the `reeve` signer label. The ML-DSA-65 signature covers a
-digest of every file of the build (`reeve-build-v1`). The secret must hold the Reeve publisher key; the
+under the `reeve` signer label. The ML-DSA-65 signature covers a digest of every file of the build and of the
+manifest (`reeve-build-v2`); `reeve-build-v1` is not accepted. The secret must hold the Reeve publisher key; the
 workflow checks its public half. The release job refuses a packed manifest without a `declared` section. Only when CI
 and the build have both passed does it push each architecture's image by digest and the index as
 `ghcr.io/reeve-iot/reeve-plugin-discovery-host/discovery-host:X.Y.Z`, so the registry holds no per-architecture tags,

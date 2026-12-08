@@ -154,7 +154,7 @@ image runs as UID 2000 in group `dialout` (GID 20).
 
 Install the new plugin version from the marketplace. The plugin pins the scanner image by digest, so the next scan
 uses the new image. With Reeve's default compatibility enforcement, a version whose `minSdkVersion` is above
-your Reeve SDK version does not install.
+your Reeve SDK version, or in another major version, does not install.
 
 ## Troubleshooting
 
