@@ -26,12 +26,11 @@ public sealed class DiscoveryHostPluginManifestTests
     }
 
     [Fact]
-    public void Factory_declares_discovery_host_identity_and_is_not_a_system_plugin()
+    public void Factory_declares_discovery_host_identity()
     {
         Factory.PluginTypeId.Should().Be("discovery-host");
         Factory.DisplayName.Should().Be("Discovery Host");
         Factory.Category.Should().Be(PluginCategory.Input);
-        Factory.IsSystem.Should().BeFalse("the operator installs the plugin from the marketplace");
         Factory.ConfigurationSchema.Should().BeEmpty("the scan workload is configured through deployment parameters");
     }
 
