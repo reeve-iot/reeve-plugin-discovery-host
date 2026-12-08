@@ -4,6 +4,16 @@ All notable changes to this project are documented in this file. The format foll
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 The plugin and the scanner image are released together under one version.
 
+## [1.2.0] - 2026-12-08
+
+### Changed
+
+- Built on Reeve SDK 1.4.0 and packed with `Reeve.PluginDev` 1.4.0. The plugin needs a Reeve host with SDK 1.4.0
+  support: its manifest declares `minSdkVersion` 1.4.0 in place of `minBackendVersion`.
+- The release is signed with the new ML-DSA-65 publisher key, which a host that adopts SDK 1.4.0 verifies in place of
+  the previous Ed25519 key.
+- The release workflow refuses a packed manifest whose `minSdkVersion` differs from the committed one.
+
 ## [1.1.1] - 2026-12-06
 
 The release is packed with `Reeve.PluginDev` 1.3.0, so its manifest carries the `declared` section that the
@@ -62,6 +72,7 @@ provider.
 - SSDP discovery of UPnP devices, USB discovery of the devices plugged into each node, and an inventory of each
   node's USB-serial ports and GPU render nodes.
 
+[1.2.0]: https://github.com/reeve-iot/reeve-plugin-discovery-host/releases/tag/v1.2.0
 [1.1.1]: https://github.com/reeve-iot/reeve-plugin-discovery-host/releases/tag/v1.1.1
 [1.1.0]: https://github.com/reeve-iot/reeve-plugin-discovery-host/releases/tag/v1.1.0
 [1.0.0]: https://github.com/reeve-iot/reeve-plugin-discovery-host/releases/tag/v1.0.0
