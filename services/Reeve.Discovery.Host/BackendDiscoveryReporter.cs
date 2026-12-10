@@ -5,7 +5,7 @@ using Reeve.Discovery.Contracts;
 
 namespace Reeve.Discovery.Host;
 
-public sealed class BackendDiscoveryReporter : IDiscoveryReporter
+public sealed partial class BackendDiscoveryReporter : IDiscoveryReporter
 {
     internal const string DiscoveryCandidatesPath = "api/workloads/self/discovery-candidates";
     internal const string HardwareInventoryPath = "api/workloads/self/hardware-inventory";
@@ -41,7 +41,7 @@ public sealed class BackendDiscoveryReporter : IDiscoveryReporter
                 "The scanner cannot authenticate to Reeve without it.");
         }
 
-        _logger.LogInformation("discovery.host.backend: reporting to {BackendUrl}", backendUrl);
+        LogReporting(backendUrl);
         return Task.CompletedTask;
     }
 
@@ -75,8 +75,7 @@ public sealed class BackendDiscoveryReporter : IDiscoveryReporter
 
             if (response.IsSuccessStatusCode)
             {
-                _logger.LogDebug("Reported {Provider} batch to {Path}: {Status}",
-                    provider, path, (int)response.StatusCode);
+                LogReported(provider, path, (int)response.StatusCode);
                 return;
             }
 
@@ -88,4 +87,10 @@ public sealed class BackendDiscoveryReporter : IDiscoveryReporter
             _logger.LogWarning(ex, "Failed to report {Provider} batch to {Path}", provider, path);
         }
     }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "discovery.host.backend: reporting to {BackendUrl}")]
+    private partial void LogReporting(string backendUrl);
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "Reported {Provider} batch to {Path}: {Status}")]
+    private partial void LogReported(string provider, string path, int status);
 }

@@ -5,7 +5,7 @@ using Reeve.Discovery.Host.Providers;
 
 namespace Reeve.Discovery.Host;
 
-public sealed class DiscoveryWorker : BackgroundService
+public sealed partial class DiscoveryWorker : BackgroundService
 {
     private readonly DiscoveryHostOptions _options;
     private readonly IDiscoveryReporter _reporter;
@@ -39,10 +39,7 @@ public sealed class DiscoveryWorker : BackgroundService
         {
             await _reporter.EnsureStartedAsync(stoppingToken);
 
-            _logger.LogInformation(
-                "discovery.host.started: SSDP={Ssdp} USB={Usb} GPU={Gpu} Deadline={Deadline}s",
-                _options.Ssdp.Enabled, _options.Usb.Enabled, _options.Gpu.Enabled,
-                _options.GlobalDeadlineSeconds);
+            LogStarted(_options.Ssdp.Enabled, _options.Usb.Enabled, _options.Gpu.Enabled, _options.GlobalDeadlineSeconds);
 
             using var deadlineCts = new CancellationTokenSource(TimeSpan.FromSeconds(Math.Max(1, _options.GlobalDeadlineSeconds)));
             using var runCts = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken, deadlineCts.Token);
@@ -141,4 +138,7 @@ public sealed class DiscoveryWorker : BackgroundService
         _logger.LogInformation("discovery.host.stopped");
         await base.StopAsync(cancellationToken);
     }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "discovery.host.started: SSDP={Ssdp} USB={Usb} GPU={Gpu} Deadline={Deadline}s")]
+    private partial void LogStarted(bool ssdp, bool usb, bool gpu, int deadline);
 }

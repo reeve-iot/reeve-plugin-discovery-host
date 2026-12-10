@@ -4,7 +4,7 @@ using Reeve.Discovery.Contracts;
 
 namespace Reeve.Discovery.Host.Providers;
 
-public class UsbDiscoveryProvider
+public partial class UsbDiscoveryProvider
 {
     private const string DefaultSysUsbDevicesPath = "/sys/bus/usb/devices";
     private const string DefaultSerialByIdPath = "/dev/serial/by-id";
@@ -100,8 +100,7 @@ public class UsbDiscoveryProvider
                     metadata[EnvelopeMetadataKeys.UsbProductName] = device.ProductName;
                 }
 
-                _logger.LogDebug("USB device: vendor={Vendor} product={Product} serial={Serial} devpath={DevPath}",
-                    device.Vendor, device.Product, device.Serial, device.DevPath);
+                LogDevice(device.Vendor, device.Product, device.Serial, device.DevPath);
 
                 var envelope = new DiscoveryCandidateEnvelope(
                     Type: "usb",
@@ -132,7 +131,7 @@ public class UsbDiscoveryProvider
             }
             catch (Exception ex)
             {
-                _logger.LogDebug(ex, "Error processing USB device at {DevPath}", device.DevPath);
+                LogDeviceError(ex, device.DevPath);
             }
         }
     }
@@ -155,7 +154,7 @@ public class UsbDiscoveryProvider
     {
         if (!Directory.Exists(_sysUsbDevicesPath))
         {
-            _logger.LogDebug("sysfs path {Path} not found; USB discovery will return no candidates.", _sysUsbDevicesPath);
+            LogSysfsMissing(_sysUsbDevicesPath);
             yield break;
         }
 
@@ -267,8 +266,9 @@ public class UsbDiscoveryProvider
                         map.TryAdd(ttyName, symlink);
                     }
                 }
-                catch
+                catch (Exception ex)
                 {
+                    LogSymlinkError(ex, symlink);
                 }
             }
         }
@@ -288,4 +288,16 @@ public class UsbDiscoveryProvider
         string? ProductName,
         string? DevPath,
         IReadOnlyList<string> TtyNames);
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "USB device: vendor={Vendor} product={Product} serial={Serial} devpath={DevPath}")]
+    private partial void LogDevice(string? vendor, string? product, string? serial, string? devPath);
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "Error processing USB device at {DevPath}")]
+    private partial void LogDeviceError(Exception ex, string? devPath);
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "sysfs path {Path} not found; USB discovery will return no candidates.")]
+    private partial void LogSysfsMissing(string path);
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "Error resolving the symlink {Symlink}")]
+    private partial void LogSymlinkError(Exception ex, string symlink);
 }

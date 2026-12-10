@@ -4,6 +4,15 @@ All notable changes to this project are documented in this file. The format foll
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 The plugin and the scanner image are released together under one version.
 
+## [1.2.1] - 2026-12-10
+
+The scanner logs through source-generated log messages and records a symlink it cannot resolve while mapping the
+serial devices. Its behaviour and its messages are unchanged.
+
+### Changed
+
+- The scanner image's final layer sets up the notices and the scanner user in one instruction.
+
 ## [1.2.0] - 2026-12-08
 
 Built on Reeve SDK 1.4.0 and packed with `Reeve.PluginDev` 1.4.0. It needs a Reeve host with SDK 1.4.0 support.
