@@ -172,6 +172,31 @@ public sealed class GpuDiscoveryProviderTests
     }
 
     [Fact]
+    public async Task An_unreadable_dri_directory_reports_nothing_and_does_not_throw()
+    {
+        if (!OperatingSystem.IsLinux() || Environment.IsPrivilegedProcess)
+        {
+            return;
+        }
+
+        using var dri = new FakeDri("renderD128");
+        File.SetUnixFileMode(dri.Path, UnixFileMode.None);
+        try
+        {
+            var reporter = Substitute.For<IDiscoveryReporter>();
+
+            var run = async () => await Build(reporter, dri.Path).RunAsync(CancellationToken.None);
+
+            await run.Should().NotThrowAsync();
+            await reporter.DidNotReceive().PublishInventoryAsync(Arg.Any<HardwareInventoryEnvelope>(), Arg.Any<CancellationToken>());
+        }
+        finally
+        {
+            File.SetUnixFileMode(dri.Path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+    }
+
+    [Fact]
     public async Task RunAsync_returns_after_one_pass()
     {
         using var dri = new FakeDri("renderD128");

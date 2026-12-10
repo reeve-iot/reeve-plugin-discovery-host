@@ -22,16 +22,34 @@ public partial class SsdpDiscoveryProvider
     private readonly SsdpOptions _options;
     private readonly IDiscoveryReporter _reporter;
     private readonly ILogger<SsdpDiscoveryProvider> _logger;
+    private readonly IPEndPoint _searchEndpoint;
 
     public SsdpDiscoveryProvider(
         IOptions<DiscoveryHostOptions> options,
         IDiscoveryReporter reporter,
         ILogger<SsdpDiscoveryProvider> logger)
+        : this(options, reporter, logger, new IPEndPoint(MulticastGroup, SsdpPort))
+    {
+    }
+
+    private SsdpDiscoveryProvider(
+        IOptions<DiscoveryHostOptions> options,
+        IDiscoveryReporter reporter,
+        ILogger<SsdpDiscoveryProvider> logger,
+        IPEndPoint searchEndpoint)
     {
         _options = options.Value.Ssdp;
         _reporter = reporter;
         _logger = logger;
+        _searchEndpoint = searchEndpoint;
     }
+
+    public static SsdpDiscoveryProvider CreateForTests(
+        IOptions<DiscoveryHostOptions> options,
+        IDiscoveryReporter reporter,
+        ILogger<SsdpDiscoveryProvider> logger,
+        IPEndPoint searchEndpoint)
+        => new(options, reporter, logger, searchEndpoint);
 
     public virtual async Task RunAsync(CancellationToken ct)
     {
@@ -110,8 +128,7 @@ public partial class SsdpDiscoveryProvider
             $"\r\n";
 
         var packet = Encoding.UTF8.GetBytes(msearch);
-        var endpoint = new IPEndPoint(MulticastGroup, SsdpPort);
-        await udp.SendAsync(packet, packet.Length, endpoint);
+        await udp.SendAsync(packet, packet.Length, _searchEndpoint);
 
         using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeoutCts.CancelAfter(_options.ResponseTimeoutMs);
