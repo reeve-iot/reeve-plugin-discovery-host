@@ -92,7 +92,7 @@ public class GpuDiscoveryProvider
                 var identity = _identityReader(path);
 
                 var inventory = GpuInventoryEnvelopeFactory.BuildForRenderNode(
-                    nodeName: _nodeName!,
+                    nodeName: _nodeName,
                     devicePath: path,
                     groupId: stat?.GroupId,
                     mode: stat?.Mode,
