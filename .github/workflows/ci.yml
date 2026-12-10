@@ -54,8 +54,7 @@ jobs:
           /o:"reeve-iot"
           /d:sonar.host.url="https://sonarcloud.io"
           /d:sonar.token="$SONAR_TOKEN"
-          /d:sonar.coverage.exclusions="tests/**"
-          /d:sonar.cs.opencover.reportsPaths="**/TestResults/**/coverage.opencover.xml"
+          /s:"$GITHUB_WORKSPACE/.github/sonarqube/SonarQube.Analysis.xml"
       - run: dotnet build ReevePluginDiscoveryHost.slnx -c Release
       - run: dotnet test tests/Reeve.Plugins.DiscoveryHost.Tests -c Release --no-build ${{ matrix.arch == 'amd64' && '--collect "XPlat Code Coverage;Format=opencover"' || '' }}
       - run: dotnet test tests/Reeve.Discovery.Host.Tests -c Release --no-build ${{ matrix.arch == 'amd64' && '--collect "XPlat Code Coverage;Format=opencover"' || '' }}
