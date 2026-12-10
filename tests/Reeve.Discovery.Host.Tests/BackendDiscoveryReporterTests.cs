@@ -41,6 +41,27 @@ public sealed class BackendDiscoveryReporterTests
 
 
     [Fact]
+    public async Task EnsureStartedAsync_completes_when_the_backend_url_and_the_token_are_set()
+    {
+        var (reporter, _, logger) = CreateReporter();
+        var previousUrl = Environment.GetEnvironmentVariable(BackendDiscoveryReporter.BackendUrlEnvVar);
+        var previousToken = Environment.GetEnvironmentVariable(BackendDiscoveryReporter.WorkloadTokenEnvVar);
+        Environment.SetEnvironmentVariable(BackendDiscoveryReporter.BackendUrlEnvVar, BaseAddress);
+        Environment.SetEnvironmentVariable(BackendDiscoveryReporter.WorkloadTokenEnvVar, Token);
+        try
+        {
+            await reporter.EnsureStartedAsync(CancellationToken.None);
+
+            logger.Messages.Should().Contain($"discovery.host.backend: reporting to {BaseAddress}");
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(BackendDiscoveryReporter.BackendUrlEnvVar, previousUrl);
+            Environment.SetEnvironmentVariable(BackendDiscoveryReporter.WorkloadTokenEnvVar, previousToken);
+        }
+    }
+
+    [Fact]
     public async Task PublishAsync_posts_single_element_array_with_bearer_header()
     {
         var (reporter, handler, _) = CreateReporter();

@@ -7,7 +7,7 @@ using Reeve.Discovery.Contracts;
 
 namespace Reeve.Discovery.Host.Providers;
 
-public class SsdpDiscoveryProvider
+public partial class SsdpDiscoveryProvider
 {
     private static readonly IPAddress MulticastGroup = IPAddress.Parse("239.255.255.250");
     private const int SsdpPort = 1900;
@@ -22,22 +22,40 @@ public class SsdpDiscoveryProvider
     private readonly SsdpOptions _options;
     private readonly IDiscoveryReporter _reporter;
     private readonly ILogger<SsdpDiscoveryProvider> _logger;
+    private readonly IPEndPoint _searchEndpoint;
 
     public SsdpDiscoveryProvider(
         IOptions<DiscoveryHostOptions> options,
         IDiscoveryReporter reporter,
         ILogger<SsdpDiscoveryProvider> logger)
+        : this(options, reporter, logger, new IPEndPoint(MulticastGroup, SsdpPort))
+    {
+    }
+
+    private SsdpDiscoveryProvider(
+        IOptions<DiscoveryHostOptions> options,
+        IDiscoveryReporter reporter,
+        ILogger<SsdpDiscoveryProvider> logger,
+        IPEndPoint searchEndpoint)
     {
         _options = options.Value.Ssdp;
         _reporter = reporter;
         _logger = logger;
+        _searchEndpoint = searchEndpoint;
     }
+
+    public static SsdpDiscoveryProvider CreateForTests(
+        IOptions<DiscoveryHostOptions> options,
+        IDiscoveryReporter reporter,
+        ILogger<SsdpDiscoveryProvider> logger,
+        IPEndPoint searchEndpoint)
+        => new(options, reporter, logger, searchEndpoint);
 
     public virtual async Task RunAsync(CancellationToken ct)
     {
         var rounds = Math.Max(1, _options.Rounds);
-        _logger.LogInformation("SSDP scan starting. Rounds={Rounds} Targets={Targets}",
-            rounds, string.Join(",", _options.ServiceTargets));
+        var targets = string.Join(",", _options.ServiceTargets);
+        LogScanStarting(rounds, targets);
 
         var collector = new SsdpCandidateCollector(MaxCandidatesPerScan, MaxCandidatesPerAddress);
 
@@ -88,7 +106,7 @@ public class SsdpDiscoveryProvider
 
         if (collector.Count > 0)
         {
-            _logger.LogDebug("SSDP round complete. {Count} unique candidates so far.", collector.Count);
+            LogRoundComplete(collector.Count);
         }
     }
 
@@ -110,8 +128,7 @@ public class SsdpDiscoveryProvider
             $"\r\n";
 
         var packet = Encoding.UTF8.GetBytes(msearch);
-        var endpoint = new IPEndPoint(MulticastGroup, SsdpPort);
-        await udp.SendAsync(packet, packet.Length, endpoint);
+        await udp.SendAsync(packet, packet.Length, _searchEndpoint);
 
         using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeoutCts.CancelAfter(_options.ResponseTimeoutMs);
@@ -124,7 +141,7 @@ public class SsdpDiscoveryProvider
                 var envelope = ParseSsdpResponse(result.Buffer, result.RemoteEndPoint);
                 if (envelope is not null && collector.TryAdd(envelope, result.RemoteEndPoint.Address))
                 {
-                    _logger.LogDebug("SSDP response: usn={Usn} address={Address}", envelope.Identifier, result.RemoteEndPoint.Address);
+                    LogResponse(envelope.Identifier, result.RemoteEndPoint.Address);
                 }
             }
             catch (OperationCanceledException)
@@ -276,4 +293,13 @@ public class SsdpDiscoveryProvider
 
         return headers;
     }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "SSDP scan starting. Rounds={Rounds} Targets={Targets}")]
+    private partial void LogScanStarting(int rounds, string targets);
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "SSDP round complete. {Count} unique candidates so far.")]
+    private partial void LogRoundComplete(int count);
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "SSDP response: usn={Usn} address={Address}")]
+    private partial void LogResponse(string usn, IPAddress address);
 }

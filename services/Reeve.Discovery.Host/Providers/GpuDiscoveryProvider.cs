@@ -13,7 +13,7 @@ public sealed record RenderNodeIdentity(
 
 public delegate RenderNodeIdentity? RenderNodeIdentityReader(string devicePath);
 
-public class GpuDiscoveryProvider
+public partial class GpuDiscoveryProvider
 {
     private const string DefaultDriPath = "/dev/dri";
     private const string DefaultDrmClassPath = "/sys/class/drm";
@@ -75,7 +75,7 @@ public class GpuDiscoveryProvider
     private async Task ScanAsync(CancellationToken ct)
     {
         var renderNodes = EnumerateRenderNodes();
-        _logger.LogInformation("discovery.gpu.render_nodes: {Count} render node(s) under {Path}", renderNodes.Count, _driPath);
+        LogRenderNodes(renderNodes.Count, _driPath);
 
         if (renderNodes.Count == 0 || string.IsNullOrWhiteSpace(_nodeName))
         {
@@ -103,7 +103,7 @@ public class GpuDiscoveryProvider
             }
             catch (Exception ex)
             {
-                _logger.LogDebug(ex, "Error processing render node at {DevicePath}", path);
+                LogRenderNodeError(ex, path);
             }
         }
     }
@@ -112,7 +112,7 @@ public class GpuDiscoveryProvider
     {
         if (!Directory.Exists(_driPath))
         {
-            _logger.LogDebug("{Path} not found; this node has no DRM render devices.", _driPath);
+            LogDriMissing(_driPath);
             return [];
         }
 
@@ -122,7 +122,7 @@ public class GpuDiscoveryProvider
         }
         catch (Exception ex)
         {
-            _logger.LogDebug(ex, "Error enumerating render nodes under {Path}", _driPath);
+            LogEnumerationError(ex, _driPath);
             return [];
         }
     }
@@ -212,4 +212,16 @@ public class GpuDiscoveryProvider
             return null;
         }
     }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "discovery.gpu.render_nodes: {Count} render node(s) under {Path}")]
+    private partial void LogRenderNodes(int count, string path);
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "Error processing render node at {DevicePath}")]
+    private partial void LogRenderNodeError(Exception ex, string devicePath);
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "{Path} not found; this node has no DRM render devices.")]
+    private partial void LogDriMissing(string path);
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "Error enumerating render nodes under {Path}")]
+    private partial void LogEnumerationError(Exception ex, string path);
 }

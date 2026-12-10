@@ -2,7 +2,7 @@
   "pluginTypeId": "discovery-host",
   "displayName": "Discovery Host",
   "description": "Scans each node for UPnP and USB devices that Reeve can offer for adoption, and lists the node's USB-serial ports and GPU render nodes so other workloads can be given one.",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "dllAssetName": "Reeve.Plugins.DiscoveryHost.dll",
   "sha256": "REPLACED_BY_CI",
   "capabilities": [

@@ -29,10 +29,17 @@ RUN --mount=type=bind,source=tools/third-party-notices/os-packages.sh,target=/tm
 
 WORKDIR /app
 COPY --from=build /app/publish .
-RUN printf '\n## Operating system packages and .NET\n\nThe operating system packages of this image, with their licences and the written offer for their source code, are listed in `/usr/share/doc/reeve/OS-PACKAGES.md`. The .NET runtime of the base image carries its licence in `/usr/share/dotnet/LICENSE.txt` and its third-party notices in `/usr/share/dotnet/ThirdPartyNotices.txt`.\n' >> /app/THIRD-PARTY-NOTICES.md
-
-RUN groupadd -g 20 dialout 2>/dev/null || true && \
-    useradd -u 2000 -g dialout -M -s /sbin/nologin discovery-host
+RUN printf '%s\n' \
+        '' \
+        '## Operating system packages and .NET' \
+        '' \
+        'The operating system packages of this image, with their licences and the written offer' \
+        'for their source code, are listed in `/usr/share/doc/reeve/OS-PACKAGES.md`. The .NET runtime of the base' \
+        'image carries its licence in `/usr/share/dotnet/LICENSE.txt` and its third-party notices in' \
+        '`/usr/share/dotnet/ThirdPartyNotices.txt`.' \
+        >> /app/THIRD-PARTY-NOTICES.md \
+    && { groupadd -g 20 dialout 2>/dev/null || true; } \
+    && useradd -u 2000 -g dialout -M -s /sbin/nologin discovery-host
 
 USER 2000
 
