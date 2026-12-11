@@ -69,7 +69,8 @@ projects.
 
 No method may exceed a cognitive complexity of 15 (S3776). After the analysis, the job asks SonarQube Cloud for
 open S3776 issues on the pull request or branch and fails if there is one; split the method rather than raising the
-limit.
+limit. An issue marked Accepted or False positive in SonarQube Cloud does not count, so that is the one deliberate way
+past the check.
 
 | Rule | Why it is off |
 |---|---|
