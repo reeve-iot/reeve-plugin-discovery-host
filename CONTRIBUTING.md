@@ -64,7 +64,7 @@ and runs only when its area changed:
 | Output | Jobs | Paths that start it |
 |---|---|---|
 | `test` | Build and test on both architectures, with the SonarQube Cloud analysis and the OS package notices test | `src/`, `services/`, `tests/`, `tools/`, `.github/`, the .NET build files, `reeve-plugin.json` |
-| `image` | Build the scanner image on both architectures and pack the plugin | `src/`, `services/`, `tools/`, the .NET build files, `reeve-plugin.json`, `LICENSE` |
+| `image` | Build the scanner image on both architectures and pack the plugin | `src/`, `services/`, `tools/`, the .NET build files, `reeve-plugin.json`, `LICENSE`, `.dockerignore` |
 
 The pack job needs the images, so both share one list. A change that touches none of the lists, such as documentation,
 `CHANGELOG.md` or `renovate.json`, runs no job.
