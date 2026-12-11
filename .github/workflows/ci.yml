@@ -23,8 +23,76 @@ env:
   PLUGINDEV_VERSION: 1.4.0
 
 jobs:
+  changes:
+    name: Detect changed areas
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
+    env:
+      ALL: ${{ (github.event_name != 'push' && github.event_name != 'pull_request') || github.ref_type == 'tag' }}
+    outputs:
+      test: ${{ env.ALL == 'true' || steps.base.outputs.all == 'true' || steps.filter.outputs.test == 'true' }}
+      image: ${{ env.ALL == 'true' || steps.base.outputs.all == 'true' || steps.filter.outputs.image == 'true' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: env.ALL != 'true'
+        with:
+          fetch-depth: ${{ github.event_name == 'push' && 0 || 1 }}
+      - name: Find the last green run on main
+        id: base
+        if: env.ALL != 'true' && github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha="$(gh api "repos/${{ github.repository }}/actions/workflows/ci.yml/runs?branch=main&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty')"
+          if [ -n "$sha" ] && git merge-base --is-ancestor "$sha" HEAD; then
+            echo "sha=$sha" >> "$GITHUB_OUTPUT"
+            echo "all=false" >> "$GITHUB_OUTPUT"
+            echo "Comparing with the last green run on main: $sha"
+          else
+            echo "all=true" >> "$GITHUB_OUTPUT"
+            echo "No usable green run on main (found: '${sha}'); every job runs"
+          fi
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        if: env.ALL != 'true' && steps.base.outputs.all != 'true'
+        with:
+          base: ${{ steps.base.outputs.sha }}
+          filters: |
+            workflows: &workflows
+              - '.github/workflows/ci.yml'
+            dotnet-build: &dotnet-build
+              - 'Directory.Build.props'
+              - 'Directory.Build.targets'
+              - 'ReevePluginDiscoveryHost.slnx'
+              - 'nuget.config'
+              - '.config/**'
+              - '.editorconfig'
+              - 'tools/**'
+            test:
+              - *workflows
+              - *dotnet-build
+              - '.github/**'
+              - 'src/**'
+              - 'services/**'
+              - 'tests/**'
+              - 'reeve-plugin.json'
+            image:
+              - *workflows
+              - *dotnet-build
+              - 'src/**'
+              - 'services/**'
+              - 'reeve-plugin.json'
+              - 'LICENSE'
+
   test:
     name: Build and test (${{ matrix.arch }})
+    needs: changes
+    if: needs.changes.outputs.test == 'true'
     runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
     timeout-minutes: 30
     env:
@@ -65,6 +133,8 @@ jobs:
 
   image:
     name: Build the scanner image (${{ matrix.arch }})
+    needs: changes
+    if: needs.changes.outputs.image == 'true'
     runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
     timeout-minutes: 30
     strategy:
@@ -91,7 +161,8 @@ jobs:
 
   package:
     name: Pack the plugin
-    needs: [image]
+    needs: [changes, image]
+    if: needs.changes.outputs.image == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
