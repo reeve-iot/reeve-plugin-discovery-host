@@ -29,6 +29,10 @@ jobs:
   ci:
     name: CI
     uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
 
   image:
     name: Build the scanner image (${{ matrix.arch }})
