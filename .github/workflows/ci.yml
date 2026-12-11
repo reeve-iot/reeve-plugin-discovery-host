@@ -60,6 +60,13 @@ jobs:
       - run: dotnet test tests/Reeve.Discovery.Host.Tests -c Release --no-build ${{ matrix.arch == 'amd64' && '--collect "XPlat Code Coverage;Format=opencover"' || '' }}
       - if: ${{ success() && env.SONAR_TOKEN != '' && github.ref_type != 'tag' && matrix.arch == 'amd64' }}
         run: dotnet sonarscanner end /d:sonar.token="$SONAR_TOKEN"
+      - if: ${{ success() && env.SONAR_TOKEN != '' && github.ref_type != 'tag' && matrix.arch == 'amd64' }}
+        name: Refuse methods above the cognitive complexity limit
+        env:
+          SONAR_PROJECT: reeve-iot_reeve-plugin-discovery-host
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BRANCH: ${{ github.ref_name }}
+        run: .github/sonarqube/refuse-cognitive-complexity.sh
       - name: Test the OS package notices generator
         run: sh tools/third-party-notices/test-os-packages.sh
 
