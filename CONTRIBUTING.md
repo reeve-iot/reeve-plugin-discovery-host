@@ -56,6 +56,11 @@ Open pull requests against `main`. The CI workflow (`.github/workflows/ci.yml`) 
 and every push to `main` on `linux/amd64` and `linux/arm64` runners, builds the scanner image for both architectures
 and packs the plugin without a signature. Add a CHANGELOG entry for user-visible changes.
 
+CodeRabbit reviews a pull request once, when it is opened against `main` or a `release/` branch. Later pushes are not
+reviewed automatically: comment `@coderabbitai review` to review the commits since the last review, or `@coderabbitai
+full review` to review the whole change again. Renovate's pull requests are skipped. Its settings live in
+`.coderabbit.yaml`.
+
 ### Which jobs run
 
 The first CI job, `changes`, uses `dorny/paths-filter` to tell which areas a change touches, and every other job waits for it
