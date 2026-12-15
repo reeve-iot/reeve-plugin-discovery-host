@@ -5,7 +5,7 @@ This guide covers what it needs, how to install and configure it, and how to tro
 
 ## Requirements
 
-- A Reeve host with Reeve SDK 1.4.0 support. The plugin's `minSdkVersion` is 1.4.0.
+- A Reeve host with Reeve SDK 1.9.0 support. The plugin's `minSdkVersion` is 1.4.0.
 - The Kubernetes workload provider. The Docker workload provider refuses per-node workloads when you install, so the
   scan does not run on a Docker-only installation.
 - `linux/amd64` or `linux/arm64` nodes. The image is built for both.

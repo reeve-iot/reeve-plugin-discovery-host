@@ -4,6 +4,13 @@ All notable changes to this project are documented in this file. The format foll
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 The plugin and the scanner image are released together under one version.
 
+## [Unreleased]
+
+### Changed
+
+- The plugin is built against Reeve SDK 1.9.0 and packed with `Reeve.PluginDev` 1.9.0, and the manifest declares
+  `minSdkVersion` 1.9.0. It needs a Reeve host with SDK 1.9.0 support.
+
 ## [1.2.1] - 2026-12-10
 
 The scanner logs through source-generated log messages and records a symlink it cannot resolve while mapping the
