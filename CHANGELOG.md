@@ -6,10 +6,14 @@ The plugin and the scanner image are released together under one version.
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-15
+
+Built on Reeve SDK 1.9.0 and packed with `Reeve.PluginDev` 1.9.0. It needs a Reeve host with SDK 1.9.0 support.
+
 ### Changed
 
 - The plugin is built against Reeve SDK 1.9.0 and packed with `Reeve.PluginDev` 1.9.0, and the manifest declares
-  `minSdkVersion` 1.9.0. It needs a Reeve host with SDK 1.9.0 support.
+  `minSdkVersion` 1.9.0.
 
 ## [1.2.1] - 2026-12-10
 
@@ -89,6 +93,8 @@ provider.
 - SSDP discovery of UPnP devices, USB discovery of the devices plugged into each node, and an inventory of each
   node's USB-serial ports and GPU render nodes.
 
+[1.3.0]: https://github.com/reeve-iot/reeve-plugin-discovery-host/releases/tag/v1.3.0
+[1.2.1]: https://github.com/reeve-iot/reeve-plugin-discovery-host/releases/tag/v1.2.1
 [1.2.0]: https://github.com/reeve-iot/reeve-plugin-discovery-host/releases/tag/v1.2.0
 [1.1.1]: https://github.com/reeve-iot/reeve-plugin-discovery-host/releases/tag/v1.1.1
 [1.1.0]: https://github.com/reeve-iot/reeve-plugin-discovery-host/releases/tag/v1.1.0
