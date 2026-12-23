@@ -6,6 +6,12 @@ The plugin and the scanner image are released together under one version.
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-23
+
+### Changed
+
+- Built on Reeve SDK 1.14.1 and packed with `Reeve.PluginDev` 1.14.1. It needs a Reeve host with SDK 1.14.1 support.
+
 ## [1.3.0] - 2026-12-15
 
 Built on Reeve SDK 1.9.0 and packed with `Reeve.PluginDev` 1.9.0. It needs a Reeve host with SDK 1.9.0 support.
